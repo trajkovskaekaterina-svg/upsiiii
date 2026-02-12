@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ДИШИ ДЛАБОКО (АКО МОЖЕШ)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Montserrat:wght@700;900&display=swap');
+
+        :root {
+            --sky: #80deea;
+            --grass: #9ccc65;
+            --panic: #ff1744;
+            --ventolin-blue: #03a9f4;
+        }
+
+        body {
+            margin: 0;
+            background: var(--sky);
+            color: #333;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #app {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* --- World Rendering --- */
+        #game-world {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            background: linear-gradient(to bottom, #4fc3f7 0%, #e1f5fe 100%);
+            overflow: hidden;
+            border-bottom: 12px solid #558b2f;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.2);
+        }
+
+        .sun {
+            position: absolute;
+            top: 40px;
+            left: 60px;
+            width: 80px;
+            height: 80px;
+            background: #fff176;
+            border-radius: 50%;
+            box-shadow: 0 0 40px #ffff00;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            z-index: 10;
+        }
+
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.9;
+            animation: moveClouds linear infinite;
+        }
+
+        @keyframes moveClouds {
+            from { transform: translateX(100vw); }
+            to { transform: translateX(-300px); }
+        }
+
+        .grass-layer {
+            position: absolute;
+            bottom: 0;
+            width: 200%;
+            height: 120px;
+            background: repeating-linear-gradient(90deg, #9ccc65 0, #9ccc65 150px, #aed581 150px, #aed581 300px);
+            animation: scrollBackground 1s linear infinite;
+        }
+
+        @keyframes scrollBackground {
+            from { transform: translateX(0); }
+            to { transform: translateX(-300px); }
+        }
+
+        /* --- Angelic Ventolin --- */
+        #ventolin-container {
+            position: absolute;
+            top: 32%; 
+            right: 15%;
+            width: 180px;
+            height: 180px;
+            z-index: 200;
+            animation: holyFloat 1.5s infinite ease-in-out;
+        }
+
+        @keyframes holyFloat {
+            0%, 100% { transform: translateY(0) rotate(5deg) scale(1.1); filter: drop-shadow(0 0 30px rgba(255, 235, 59, 0.8)); }
+            50% { transform: translateY(-40px) rotate(-5deg) scale(1.3); filter: drop-shadow(0 0 50px rgba(255, 235, 59, 1)); }
+        }
+
+        .wing {
+            animation: wingFlap 0.3s infinite alternate ease-in-out;
+            fill: white;
+            stroke: #ddd;
+            stroke-width: 1;
+        }
+
+        @keyframes wingFlap {
+            from { transform: rotate(-10deg); }
+            to { transform: rotate(20deg); }
+        }
+
+        /* --- Character Rendering --- */
+        #hero {
+            position: absolute;
+            bottom: 80px;
+            left: 15%;
+            width: 130px;
+            height: 160px;
+            z-index: 100;
+            transition: bottom 0.1s;
+        }
+
+        .character-svg {
+            width: 100%;
+            height: 100%;
+            animation: runAnim 0.25s infinite alternate;
+        }
+
+        @keyframes runAnim {
+            from { transform: rotate(-8deg) translateY(0); }
+            to { transform: rotate(8deg) translateY(-15px); }
+        }
+
+        .obstacle {
+            position: absolute;
+            bottom: 80px;
+            font-size: 70px;
+            z-index: 90;
+            animation: spinObstacle 0.8s linear infinite;
+        }
+
+        @keyframes spinObstacle {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* --- UI --- */
+        .hud {
+            position: absolute;
+            top: 20px;
+            width: 90%;
+            left: 5%;
+            display: flex;
+            justify-content: space-between;
+            z-index: 500;
+        }
+
+        .stat-pill {
+            background: white;
+            padding: 10px 25px;
+            border-radius: 40px;
+            box-shadow: 0 6px 0 #ddd;
+            border: 4px solid #ff5252;
+        }
+
+        .panic-meter {
+            position: absolute;
+            bottom: 40px;
+            width: 75%;
+            height: 24px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 4px solid white;
+        }
+
+        #panic-level {
+            height: 100%;
+            width: 0%;
+            background: var(--panic);
+            transition: width 0.3s;
+        }
+
+        .screen {
+            position: absolute;
+            inset: 0;
+            background: #fff176;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .btn {
+            background: #ff5252;
+            color: white;
+            padding: 25px 70px;
+            border-radius: 70px;
+            font-size: 2.2rem;
+            font-family: 'Fredoka One', cursive;
+            box-shadow: 0 12px 0 #b71c1c;
+            transition: 0.1s;
+            margin-top: 40px;
+            cursor: pointer;
+        }
+
+        .btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 4px 0 #b71c1c;
+        }
+
+        .title-text {
+            font-family: 'Fredoka One', cursive;
+            font-size: 5rem;
+            color: #ff5252;
+            text-shadow: 5px 5px 0 white;
+            line-height: 1;
+            margin-bottom: 20px;
+        }
+
+        .vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+            background: radial-gradient(circle, transparent 50%, rgba(255, 23, 68, 0) 150%);
+            transition: 0.2s;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="vignette" class="vignette"></div>
+
+    <div class="hud">
+        <div class="stat-pill">
+            <span class="text-xs text-gray-500 block font-black uppercase">АСТМАТИЧАР</span>
+            <span id="timer" class="text-2xl font-black">20s</span>
+        </div>
+        <div class="stat-pill text-right border-blue-400">
+            <span class="text-xs text-gray-500 block font-black uppercase">СРЦЕ МИ Е НА ИВИЦИ</span>
+            <span id="bpm" class="text-2xl font-black text-red-600">80</span>
+        </div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen">
+        <h1 class="title-text">ДИШИ ДЛАБОКО<br><span class="text-blue-500 text-3xl">(АКО МОЖЕШ)</span></h1>
+        <p class="text-gray-800 text-2xl font-black max-w-lg mt-6 uppercase">ВЕНТОЛИНОТ Е АНГЕЛ, АМА ТРЧА ПОБРЗО ОД ТЕБЕ! ИЗДРЖИ 20 СЕКУНДИ!</p>
+        <button class="btn" onclick="start()">АЈДЕ ТРЧАЈ!</button>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="screen hidden">
+        <h1 id="end-title" class="title-text"></h1>
+        <p id="end-msg" class="text-red-700 text-3xl font-black mb-12 uppercase leading-tight px-10"></p>
+        <button class="btn" onclick="location.reload()">ПАК ЛИ БЕ?</button>
+    </div>
+
+    <!-- GAME AREA -->
+    <div id="game-world" onclick="jump()">
+        <div class="sun">😎</div>
+        <div id="clouds"></div>
+        <div class="grass-layer"></div>
+
+        <div id="hero">
+            <svg class="character-svg" viewBox="0 0 100 120">
+                <rect x="15" y="15" width="70" height="70" rx="20" fill="#ffd54f" stroke="#333" stroke-width="4" />
+                <circle cx="35" cy="40" r="6" fill="black" />
+                <circle cx="65" cy="40" r="6" fill="black" />
+                <path d="M75 25 Q80 35 75 45" stroke="#4fc3f7" stroke-width="3" fill="none" />
+                <path d="M35 65 Q50 80 65 65" stroke="black" stroke-width="4" fill="none" />
+                <rect x="25" y="85" width="50" height="35" rx="12" fill="#ff5252" stroke="#333" stroke-width="2" /> 
+                <rect x="32" y="115" width="15" height="18" fill="#333" /> 
+                <rect x="53" y="115" width="15" height="18" fill="#333" /> 
+            </svg>
+        </div>
+
+        <!-- Angelic Ventolin -->
+        <div id="ventolin-container">
+            <svg viewBox="-50 0 200 150">
+                <path class="wing" d="M10 50 Q-40 20 -45 60 Q-40 80 10 70 Z" style="transform-origin: 10px 60px;" />
+                <path class="wing" d="M90 50 Q140 20 145 60 Q140 80 90 70 Z" style="transform-origin: 90px 60px;" />
+                <ellipse cx="50" cy="10" rx="25" ry="8" fill="none" stroke="#FFD700" stroke-width="4">
+                    <animate attributeName="stroke-opacity" values="1;0.3;1" dur="1s" repeatCount="indefinite" />
+                </ellipse>
+                <path d="M25 35 Q25 15 45 15 L75 15 Q95 15 95 35 L95 115 Q95 135 75 135 L45 135 Q25 135 25 115 L25 55 L35 55 Z" fill="#03a9f4" stroke="#01579b" stroke-width="3"/>
+                <rect x="35" y="-5" width="55" height="35" rx="10" fill="#eeeeee" stroke="#9e9e9e" stroke-width="2" />
+                <rect x="20" y="100" width="45" height="45" rx="8" fill="#0288d1" stroke="#01579b" stroke-width="2" />
+                <rect x="40" y="45" width="45" height="60" rx="5" fill="white" />
+                <text x="44" y="70" font-family="Fredoka One" font-size="6" fill="#03a9f4" font-weight="bold">VENTOLIN</text>
+            </svg>
+        </div>
+        
+        <div id="obstacles"></div>
+
+        <div class="panic-meter left-1/2 -translate-x-1/2">
+            <div id="panic-level"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let active = false;
+    let jumping = false;
+    let panic = 0;
+    let timeLeft = 20; 
+    let playerY = 0;
+    
+    const hero = document.getElementById('hero');
+    const panicLevel = document.getElementById('panic-level');
+    const timerText = document.getElementById('timer');
+    const bpmText = document.getElementById('bpm');
+    const vignette = document.getElementById('vignette');
+    const obstaclesContainer = document.getElementById('obstacles');
+
+    for(let i=0; i<10; i++) {
+        const cloud = document.createElement('div');
+        cloud.className = 'cloud';
+        cloud.style.width = (150 + Math.random()*250) + 'px';
+        cloud.style.height = (60 + Math.random()*80) + 'px';
+        cloud.style.top = (20 + Math.random()*220) + 'px';
+        cloud.style.animationDuration = (7 + Math.random()*12) + 's';
+        cloud.style.animationDelay = (Math.random()*10) + 's';
+        document.getElementById('clouds').appendChild(cloud);
+    }
+
+    document.addEventListener('keydown', (e) => { if(e.code === 'Space') jump(); });
+
+    function jump() {
+        if (!active || jumping) return;
+        jumping = true;
+        let start = Date.now();
+        let duration = 500;
+        let jumpTimer = setInterval(() => {
+            let elapsed = Date.now() - start;
+            let progress = elapsed / duration;
+            if (progress >= 1) {
+                clearInterval(jumpTimer);
+                jumping = false;
+                playerY = 0;
+                hero.style.bottom = '80px';
+            } else {
+                playerY = Math.sin(Math.PI * progress) * 220;
+                hero.style.bottom = (80 + playerY) + 'px';
+            }
+        }, 16);
+    }
+
+    function spawn() {
+        if (!active) return;
+        const ob = document.createElement('div');
+        ob.className = 'obstacle';
+        ob.innerText = ["🍔", "👵", "🐕", "🍕", "💩", "🛹", "🚬", "🔥"][Math.floor(Math.random()*8)];
+        ob.style.right = '-150px';
+        obstaclesContainer.appendChild(ob);
+
+        let speed = 18 + (20 - timeLeft) / 1.2;
+        let move = setInterval(() => {
+            if (!active) return clearInterval(move);
+            let x = parseInt(ob.style.right) + speed;
+            ob.style.right = x + 'px';
+
+            let r1 = hero.getBoundingClientRect();
+            let r2 = ob.getBoundingClientRect();
+
+            if (r2.left < r1.right - 45 && r2.right > r1.left + 45 && playerY < 65) {
+                panic = Math.min(100, panic + 15); 
+                ob.remove();
+                clearInterval(move);
+                flashRed();
+            }
+
+            if (x > window.innerWidth + 200) {
+                ob.remove();
+                clearInterval(move);
+            }
+        }, 16);
+    }
+
+    function flashRed() {
+        vignette.style.background = "radial-gradient(circle, transparent 20%, rgba(255,0,0,0.7) 150%)";
+        setTimeout(() => {
+            vignette.style.background = `radial-gradient(circle, transparent ${80 - panic/2}%, rgba(255, 0, 0, ${panic/100}) 120%)`;
+        }, 100);
+    }
+
+    function start() {
+        document.getElementById('start-screen').classList.add('hidden');
+        active = true;
+        timeLeft = 20;
+        timerText.innerText = `20s`;
+        
+        // Timer runs for exactly 20 seconds
+        const t = setInterval(() => {
+            timeLeft--;
+            timerText.innerText = `${timeLeft}s`;
+            if (timeLeft <= 0) { 
+                clearInterval(t); 
+                finish(); // Always finish at 20s
+            }
+        }, 1000);
+
+        // Panic increases visual stress but doesn't end the game early
+        const l = setInterval(() => {
+            if (!active) return clearInterval(l);
+            panicLevel.style.width = panic + '%';
+            bpmText.innerText = Math.floor(80 + panic * 1.8);
+            vignette.style.background = `radial-gradient(circle, transparent ${80 - panic/2}%, rgba(255, 0, 0, ${panic/100}) 120%)`;
+            
+            // Just cap it at 100
+            if (panic >= 100) panic = 100;
+        }, 50);
+
+        const s = setInterval(() => {
+            if (active) spawn();
+            else clearInterval(s);
+        }, 900); 
+    }
+
+    function finish() {
+        active = false;
+        const end = document.getElementById('end-screen');
+        const title = document.getElementById('end-title');
+        const msg = document.getElementById('end-msg');
+        end.classList.remove('hidden');
+
+        // Since we play for 20s no matter what, we check panic at the end for the message
+        if (panic < 100) {
+            title.innerText = "ПРЕЖИВЕА!";
+            msg.innerText = "МЕЧКА СТРАВ МЕНЕ НЕ СТРАВ, ПРЕЖИВЕА ....ЕДВАЈ";
+        } else {
+            title.innerText = "ЗБОГУМ...";
+            msg.innerText = "И ДА УМРЕШ КОЛКУ МОЖЕШ ЌЕ СЕ СПАСИШ";
+        }
+    }
+</script>
+</body>
+</html>
